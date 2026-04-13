@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SalesFlow — Daily Activity Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d0f14;--surface:#161a22;--surface2:#1e2330;--surface3:#252b3a;
+    --border:#2a3045;--text:#e8eaf0;--muted:#7a82a0;--accent:#5b8ef5;
+    --accent2:#a78bfa;--green:#34d98c;--amber:#f5a623;--red:#f0506e;
+    --pink:#f472b6;--teal:#2dd4bf;
+    --radius:14px;--radius-sm:8px;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+
+  .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .logo{padding:0 24px 28px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .logo-mark{font-family:'Sora',sans-serif;font-size:20px;font-weight:700;color:var(--text);letter-spacing:-0.5px}
+  .logo-mark span{color:var(--accent)}
+  .logo-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .nav-section{padding:8px 16px;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-top:8px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 24px;cursor:pointer;transition:all .2s;font-size:14px;color:var(--muted);border-left:3px solid transparent;margin:1px 0}
+  .nav-item:hover{background:var(--surface2);color:var(--text)}
+  .nav-item.active{background:var(--surface2);color:var(--accent);border-left-color:var(--accent)}
+  .nav-icon{width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+  .sidebar-footer{margin-top:auto;padding:20px 24px;border-top:1px solid var(--border)}
+  .user-card{display:flex;align-items:center;gap:10px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#fff;flex-shrink:0}
+  .user-name{font-size:13px;font-weight:500}
+  .user-role{font-size:11px;color:var(--muted)}
+
+  .main{padding:32px;overflow-y:auto;max-height:100vh}
+  .page{display:none}
+  .page.active{display:block}
+
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+  .page-title{font-family:'Sora',sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.5px}
+  .page-date{font-size:13px;color:var(--muted);margin-top:4px}
+  .header-actions{display:flex;gap:10px}
+  .btn{padding:9px 18px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:all .18s;display:flex;align-items:center;gap:6px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#4a7ee8;transform:translateY(-1px)}
+  .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{background:var(--surface3)}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:border-color .2s}
+  .stat-card:hover{border-color:var(--accent)}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+  .stat-card.blue::before{background:var(--accent)}
+  .stat-card.green::before{background:var(--green)}
+  .stat-card.amber::before{background:var(--amber)}
+  .stat-card.purple::before{background:var(--accent2)}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  .stat-value{font-family:'Sora',sans-serif;font-size:28px;font-weight:700;line-height:1}
+  .stat-change{font-size:12px;margin-top:6px}
+  .stat-change.up{color:var(--green)}
+  .stat-change.down{color:var(--red)}
+
+  .two-col{display:grid;grid-template-columns:1fr 380px;gap:20px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+  .card-title{font-size:14px;font-weight:600;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;color:var(--text)}
+  .card-title-text{display:flex;align-items:center;gap:8px}
+
+  .task-input-row{display:flex;gap:10px;margin-bottom:20px}
+  .task-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+  .task-input:focus{border-color:var(--accent)}
+  .task-select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;cursor:pointer}
+  .task-list{display:flex;flex-direction:column;gap:6px}
+  .task-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);transition:all .2s;cursor:pointer}
+  .task-item:hover{border-color:var(--accent);background:var(--surface3)}
+  .task-item.done{opacity:.55}
+  .task-item.done .task-text{text-decoration:line-through;color:var(--muted)}
+  .checkbox{width:18px;height:18px;border-radius:5px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;cursor:pointer}
+  .checkbox.checked{background:var(--green);border-color:var(--green)}
+  .checkbox svg{width:10px;height:10px}
+  .task-text{flex:1;font-size:13px}
+  .task-badge{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:500;flex-shrink:0}
+  .badge-call{background:rgba(91,142,245,.15);color:var(--accent)}
+  .badge-email{background:rgba(52,217,140,.15);color:var(--green)}
+  .badge-meeting{background:rgba(245,166,35,.15);color:var(--amber)}
+  .badge-demo{background:rgba(167,139,250,.15);color:var(--accent2)}
+  .badge-followup{background:rgba(240,80,110,.15);color:var(--red)}
+  .task-due{font-size:11px;color:var(--muted);flex-shrink:0}
+  .task-delete{opacity:0;background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;padding:0 4px;transition:opacity .2s}
+  .task-item:hover .task-delete{opacity:1}
+
+  .filter-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .filter-tab{padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--muted);transition:all .2s;background:transparent}
+  .filter-tab.active,.filter-tab:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .reminder-list{display:flex;flex-direction:column;gap:10px}
+  .reminder-item{display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);position:relative;overflow:hidden}
+  .reminder-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+  .reminder-item.urgent::before{background:var(--red)}
+  .reminder-item.normal::before{background:var(--amber)}
+  .reminder-item.info::before{background:var(--accent)}
+  .reminder-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+  .reminder-dot.urgent{background:var(--red)}
+  .reminder-dot.normal{background:var(--amber)}
+  .reminder-dot.info{background:var(--accent)}
+  .reminder-content{flex:1}
+  .reminder-title{font-size:13px;font-weight:500;margin-bottom:2px}
+  .reminder-time{font-size:11px;color:var(--muted)}
+  .reminder-delete{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0;transition:color .2s}
+  .reminder-delete:hover{color:var(--red)}
+
+  .perf-item{margin-bottom:18px}
+  .perf-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  .perf-label{font-size:13px;color:var(--text)}
+  .perf-meta{display:flex;align-items:center;gap:6px}
+  .perf-val{font-size:12px;font-weight:600}
+  .perf-target{font-size:11px;color:var(--muted)}
+  .perf-bar{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+  .perf-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+
+  .chart-container{position:relative;height:140px;display:flex;align-items:flex-end;gap:8px;padding:0 4px}
+  .chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .chart-bar{width:100%;border-radius:4px 4px 0 0;transition:height .8s cubic-bezier(.4,0,.2,1);position:relative;cursor:pointer}
+  .chart-bar:hover{filter:brightness(1.3)}
+  .chart-day{font-size:10px;color:var(--muted)}
+  .chart-val{font-size:10px;color:var(--text);position:absolute;top:-18px;left:50%;transform:translateX(-50%);white-space:nowrap}
+
+  .pipeline-stages{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+  .stage-col{flex:0 0 160px;background:var(--surface2);border-radius:var(--radius-sm);padding:12px;border:1px solid var(--border)}
+  .stage-header{font-size:12px;font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .stage-count{background:var(--surface3);color:var(--muted);font-size:10px;padding:2px 7px;border-radius:10px}
+  .deal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px;font-size:12px;cursor:pointer;transition:all .2s}
+  .deal-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .deal-company{font-weight:600;margin-bottom:3px}
+  .deal-value{color:var(--green);font-weight:500}
+  .deal-days{color:var(--muted);font-size:11px;margin-top:3px}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:460px;max-width:95vw;animation:slideUp .25s ease}
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .modal-title{font-family:'Sora',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px}
+  .form-group{margin-bottom:16px}
+  .form-label{font-size:12px;color:var(--muted);margin-bottom:6px;display:block}
+  .form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+  .form-input:focus{border-color:var(--accent)}
+  select.form-input{cursor:pointer}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+
+  .settings-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px}
+  .settings-title{font-size:16px;font-weight:600;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+  .setting-row:last-child{border-bottom:none}
+  .setting-name{font-size:13px;font-weight:500}
+  .setting-desc{font-size:12px;color:var(--muted);margin-top:2px}
+  .toggle{width:44px;height:24px;border-radius:12px;background:var(--surface3);border:1px solid var(--border);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+  .toggle.on{background:var(--accent)}
+  .toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:2px;left:2px;transition:transform .2s}
+  .toggle.on::after{transform:translateX(20px)}
+  .color-picker-row{display:flex;gap:8px;margin-top:8px}
+  .color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .2s}
+  .color-swatch.selected{border-color:var(--text)}
+  .name-input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:200px}
+  .name-input:focus{border-color:var(--accent)}
+
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;font-size:13px;z-index:200;transform:translateY(80px);opacity:0;transition:all .3s;max-width:280px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast-title{font-weight:600;margin-bottom:2px}
+  .toast-body{font-size:12px;color:var(--muted)}
+
+  .progress-ring-container{display:flex;align-items:center;gap:20px;margin-bottom:20px;padding:20px;background:var(--surface2);border-radius:var(--radius-sm)}
+  .ring-stats{flex:1}
+  .ring-stat{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid var(--border)}
+  .ring-stat:last-child{border-bottom:none}
+  .ring-stat-val{font-weight:600;color:var(--accent)}
+
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Sales<span>Flow</span></div>
+      <div class="logo-sub">Daily Activity Tracker</div>
+    </div>
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">⚡</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('tasks',this)"><span class="nav-icon">✓</span> My Tasks <span class="nav-badge" id="task-badge">0</span></div>
+    <div class="nav-item" onclick="showPage('pipeline',this)"><span class="nav-icon">◈</span> Pipeline</div>
+    <div class="nav-section">Analytics</div>
+    <div class="nav-item" onclick="showPage('performance',this)"><span class="nav-icon">▲</span> Performance</div>
+    <div class="nav-section">Settings</div>
+    <div class="nav-item" onclick="showPage('settings',this)"><span class="nav-icon">⚙</span> Settings</div>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" id="user-avatar">JS</div>
+        <div>
+          <div class="user-name" id="user-name-display">John Sales</div>
+          <div class="user-role" id="user-role-display">Account Executive</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Good morning! 👋</div>
+          <div class="page-date" id="today-date"></div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openReminderModal()">+ Reminder</button>
+          <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Add Task</button>
+        </div>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:20px">
+            <div class="card-title"><span class="card-title-text">📋 Today's Activities</span><span style="font-size:12px;color:var(--muted)" id="task-progress-text">0/0 done</span></div>
+            <div class="filter-tabs" id="dash-filter-tabs">
+              <div class="filter-tab active" onclick="setDashFilter('all',this)">All</div>
+              <div class="filter-tab" onclick="setDashFilter('call',this)">📞 Calls</div>
+              <div class="filter-tab" onclick="setDashFilter('email',this)">✉ Emails</div>
+              <div class="filter-tab" onclick="setDashFilter('meeting',this)">🤝 Meetings</div>
+              <div class="filter-tab" onclick="setDashFilter('demo',this)">🖥 Demos</div>
+              <div class="filter-tab" onclick="setDashFilter('followup',this)">🔁 Follow-ups</div>
+            </div>
+            <div class="task-list" id="dash-task-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-text">📊 This Week's Activity</span></div>
+            <div class="chart-container" id="week-chart"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title"><span class="card-title-text">🎯 Daily Goal Tracker</span></div>
+            <div id="goal-rings"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-text">🔔 Reminders</span><button class="btn btn-ghost btn-sm" onclick="openReminderModal()">+</button></div>
+            <div class="reminder-list" id="reminder-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-tasks">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Task Board</div>
+          <div class="page-date">Manage all your sales activities</div>
+        </div>
+        <button class="btn btn-primary" onclick="openTaskModal()">+ New Task</button>
+      </div>
+      <div class="card">
+        <div class="filter-tabs" id="task-filter-tabs">
+          <div class="filter-tab active" onclick="setTaskFilter('all',this)">All Tasks</div>
+          <div class="filter-tab" onclick="setTaskFilter('pending',this)">⏳ Pending</div>
+          <div class="filter-tab" onclick="setTaskFilter('done',this)">✅ Completed</div>
+          <div class="filter-tab" onclick="setTaskFilter('call',this)">📞 Calls</div>
+          <div class="filter-tab" onclick="setTaskFilter('email',this)">✉ Emails</div>
+          <div class="filter-tab" onclick="setTaskFilter('meeting',this)">🤝 Meetings</div>
+        </div>
+        <div class="task-list" id="full-task-list"></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-pipeline">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Sales Pipeline</div>
+          <div class="page-date">Track your deals through every stage</div>
+        </div>
+        <button class="btn btn-primary" onclick="openDealModal()">+ Add Deal</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr)" id="pipeline-stats"></div>
+      <div class="card">
+        <div class="card-title"><span class="card-title-text">🔄 Deal Stages</span></div>
+        <div class="pipeline-stages" id="pipeline-board"></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-performance">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Performance Analytics</div>
+          <div class="page-date">Track your progress against goals</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="perf-stats"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span class="card-title-text">📈 Activity Metrics</span></div>
+          <div id="perf-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-text">🏆 Weekly Leaderboard</span></div>
+          <div id="leaderboard"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Settings</div>
+          <div class="page-date">Personalize your SalesFlow experience</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">👤 Profile</div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Full Name</div><div class="setting-desc">Shown across the app</div></div>
+          <input class="name-input" id="pref-name" value="John Sales" oninput="updateProfile()">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Role</div><div class="setting-desc">Your position / title</div></div>
+          <input class="name-input" id="pref-role" value="Account Executive" oninput="updateProfile()">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Accent Color</div><div class="setting-desc">Your brand color</div></div>
+          <div class="color-picker-row">
+            <div class="color-swatch selected" style="background:#5b8ef5" onclick="setAccent('#5b8ef5',this)"></div>
+            <div class="color-swatch" style="background:#34d98c" onclick="setAccent('#34d98c',this)"></div>
+            <div class="color-swatch" style="background:#a78bfa" onclick="setAccent('#a78bfa',this)"></div>
+            <div class="color-swatch" style="background:#f472b6" onclick="setAccent('#f472b6',this)"></div>
+            <div class="color-swatch" style="background:#f5a623" onclick="setAccent('#f5a623',this)"></div>
+            <div class="color-swatch" style="background:#2dd4bf" onclick="setAccent('#2dd4bf',this)"></div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">🎯 Daily Goals</div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Daily Calls Target</div></div>
+          <input type="number" class="name-input" id="goal-calls" value="10" min="1" max="100">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Daily Emails Target</div></div>
+          <input type="number" class="name-input" id="goal-emails" value="20" min="1" max="100">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Daily Meetings Target</div></div>
+          <input type="number" class="name-input" id="goal-meetings" value="3" min="1" max="20">
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Daily Demos Target</div></div>
+          <input type="number" class="name-input" id="goal-demos" value="2" min="1" max="20">
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary" onclick="saveGoals()">Save Goals</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">🔔 Notifications</div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Browser notifications</div><div class="setting-desc">Allow desktop alerts</div></div>
+          <div class="toggle on" id="toggle-notif" onclick="toggleSetting('toggle-notif')"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Daily summary</div><div class="setting-desc">End-of-day performance recap</div></div>
+          <div class="toggle on" id="toggle-summary" onclick="toggleSetting('toggle-summary')"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-name">Reminder alerts</div><div class="setting-desc">Notify before scheduled reminders</div></div>
+          <div class="toggle on" id="toggle-reminders" onclick="toggleSetting('toggle-reminders')"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-title">Add Activity</div>
+    <div class="form-group">
+      <label class="form-label">Activity Description</label>
+      <input class="form-input" id="new-task-text" placeholder="e.g. Call with John Smith at Acme Corp">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-input" id="new-task-type">
+          <option value="call">📞 Call</option>
+          <option value="email">✉ Email</option>
+          <option value="meeting">🤝 Meeting</option>
+          <option value="demo">🖥 Demo</option>
+          <option value="followup">🔁 Follow-up</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input" id="new-task-priority">
+          <option value="high">🔴 High</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Due Time</label>
+        <input type="time" class="form-input" id="new-task-time" value="09:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact / Company</label>
+        <input class="form-input" id="new-task-contact" placeholder="Company name">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add Activity</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reminder-modal">
+  <div class="modal">
+    <div class="modal-title">Set Reminder</div>
+    <div class="form-group">
+      <label class="form-label">Reminder Title</label>
+      <input class="form-input" id="reminder-text" placeholder="e.g. Follow up with Q3 leads">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Time</label>
+        <input type="time" class="form-input" id="reminder-time" value="10:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input" id="reminder-priority">
+          <option value="urgent">🔴 Urgent</option>
+          <option value="normal">🟡 Normal</option>
+          <option value="info">🔵 Info</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('reminder-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addReminder()">Set Reminder</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deal-modal">
+  <div class="modal">
+    <div class="modal-title">Add Deal</div>
+    <div class="form-group">
+      <label class="form-label">Company Name</label>
+      <input class="form-input" id="deal-company" placeholder="e.g. Acme Corp">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Deal Value ($)</label>
+        <input type="number" class="form-input" id="deal-value" placeholder="25000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Stage</label>
+        <select class="form-input" id="deal-stage">
+          <option value="prospect">Prospect</option>
+          <option value="qualified">Qualified</option>
+          <option value="proposal">Proposal</option>
+          <option value="negotiation">Negotiation</option>
+          <option value="closed">Closed Won</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contact Person</label>
+      <input class="form-input" id="deal-contact" placeholder="Decision maker's name">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('deal-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addDeal()">Add Deal</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-body" id="toast-body"></div>
+</div>
+
+<script>
+let state = {
+  tasks: [
+    {id:1,text:'Call with Sarah Chen - Q4 renewal',type:'call',priority:'high',time:'09:00',contact:'TechCorp',done:false,date:today()},
+    {id:2,text:'Send proposal to Brightmind Inc',type:'email',priority:'high',time:'10:30',contact:'Brightmind',done:false,date:today()},
+    {id:3,text:'Product demo for Nexus Solutions',type:'demo',priority:'medium',time:'14:00',contact:'Nexus',done:true,date:today()},
+    {id:4,text:'Follow up with Quantum Retail leads',type:'followup',priority:'medium',time:'11:00',contact:'Quantum',done:false,date:today()},
+    {id:5,text:'Weekly team pipeline review',type:'meeting',priority:'low',time:'15:30',contact:'Internal',done:false,date:today()},
+    {id:6,text:'Cold outreach - 20 leads from LinkedIn',type:'email',priority:'medium',time:'08:30',contact:'New leads',done:true,date:today()},
+  ],
+  reminders: [
+    {id:1,text:'End-of-day pipeline update',time:'17:00',priority:'normal'},
+    {id:2,text:'Quarterly review prep',time:'09:00',priority:'urgent'},
+    {id:3,text:'Team standup',time:'10:00',priority:'info'},
+  ],
+  deals: [
+    {id:1,company:'TechCorp Global',value:45000,stage:'negotiation',contact:'Sarah Chen',days:12},
+    {id:2,company:'Brightmind Inc',value:22000,stage:'proposal',contact:'Marcus Wu',days:5},
+    {id:3,company:'Nexus Solutions',value:78000,stage:'qualified',contact:'Emma Davis',days:3},
+    {id:4,company:'Quantum Retail',value:15000,stage:'prospect',contact:'Raj Patel',days:1},
+    {id:5,company:'Apex Dynamics',value:34000,stage:'closed',contact:'Lisa Wang',days:20},
+    {id:6,company:'Helix Corp',value:19000,stage:'prospect',contact:'Tom Brooks',days:2},
+    {id:7,company:'Orion Tech',value:52000,stage:'qualified',contact:'Nina Park',days:7},
+  ],
+  goals:{calls:10,emails:20,meetings:3,demos:2},
+  dashFilter:'all',
+  taskFilter:'all',
+  nextId:100,
+  weekData:[12,18,9,21,15,8,0]
+};
+
+function today(){return new Date().toISOString().split('T')[0]}
+
+function showPage(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el) el.classList.add('active');
+  renderAll();
+}
+
+function renderAll(){
+  renderStats();renderDashTasks();renderFullTasks();renderReminders();
+  renderGoalRings();renderWeekChart();renderPipeline();renderPerformance();updateBadge();
+}
+
+function renderStats(){
+  const done=state.tasks.filter(t=>t.done&&t.date===today()).length;
+  const total=state.tasks.filter(t=>t.date===today()).length;
+  const calls=state.tasks.filter(t=>t.type==='call'&&t.done&&t.date===today()).length;
+  const emails=state.tasks.filter(t=>t.type==='email'&&t.done&&t.date===today()).length;
+  const dealsVal=state.deals.filter(d=>d.stage==='closed').reduce((a,d)=>a+d.value,0);
+  const g=document.getElementById('stats-grid');
+  if(g) g.innerHTML=[
+    {label:'Activities Today',value:done+'/'+total,change:'↑ +3 vs yesterday',cls:'blue'},
+    {label:'Calls Completed',value:calls+'/'+state.goals.calls,change:calls>=state.goals.calls?'🎯 Goal reached!':'Keep going!',cls:'green'},
+    {label:'Emails Sent',value:emails+'/'+state.goals.emails,change:emails>=state.goals.emails?'🎯 Goal reached!':'Keep going!',cls:'amber'},
+    {label:'Pipeline Value',value:'$'+dealsVal.toLocaleString(),change:'Active: '+state.deals.filter(d=>d.stage!=='closed').length+' deals',cls:'purple'},
+  ].map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-change up">${s.change}</div></div>`).join('');
+}
+
+function renderDashTasks(){
+  const el=document.getElementById('dash-task-list');
+  if(!el)return;
+  let tasks=state.tasks.filter(t=>t.date===today());
+  if(state.dashFilter!=='all')tasks=tasks.filter(t=>t.type===state.dashFilter);
+  el.innerHTML=tasks.map(t=>taskHTML(t)).join('')||'<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">No tasks yet!</div>';
+  const done=state.tasks.filter(t=>t.done&&t.date===today()).length;
+  const total=state.tasks.filter(t=>t.date===today()).length;
+  const pt=document.getElementById('task-progress-text');
+  if(pt)pt.textContent=done+'/'+total+' done';
+}
+
+function renderFullTasks(){
+  const el=document.getElementById('full-task-list');
+  if(!el)return;
+  let tasks=[...state.tasks];
+  if(state.taskFilter==='pending')tasks=tasks.filter(t=>!t.done);
+  else if(state.taskFilter==='done')tasks=tasks.filter(t=>t.done);
+  else if(state.taskFilter!=='all')tasks=tasks.filter(t=>t.type===state.taskFilter);
+  el.innerHTML=tasks.map(t=>taskHTML(t)).join('')||'<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">No tasks in this category</div>';
+}
+
+const typeEmoji={call:'📞',email:'✉',meeting:'🤝',demo:'🖥',followup:'🔁'};
+function taskHTML(t){
+  return `<div class="task-item ${t.done?'done':''}" id="task-${t.id}">
+    <div class="checkbox ${t.done?'checked':''}" onclick="toggleTask(${t.id})">
+      ${t.done?`<svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`:''}
+    </div>
+    <span class="task-text">${typeEmoji[t.type]||''} ${t.text}</span>
+    <span class="task-badge badge-${t.type}">${t.type}</span>
+    <span class="task-due">${t.time}</span>
+    <button class="task-delete" onclick="deleteTask(${t.id})">×</button>
+  </div>`;
+}
+
+function toggleTask(id){
+  const t=state.tasks.find(t=>t.id===id);
+  if(t){t.done=!t.done;if(t.done)showToast('✅ Done!',t.text.substring(0,40)+'...');renderAll();}
+}
+
+function deleteTask(id){
+  state.tasks=state.tasks.filter(t=>t.id!==id);
+  renderAll();showToast('🗑 Deleted','Task removed');
+}
+
+function addTask(){
+  const text=document.getElementById('new-task-text').value.trim();
+  if(!text){showToast('⚠️ Error','Please enter a description');return;}
+  state.tasks.unshift({
+    id:++state.nextId,text,
+    type:document.getElementById('new-task-type').value,
+    priority:document.getElementById('new-task-priority').value,
+    time:document.getElementById('new-task-time').value,
+    contact:document.getElementById('new-task-contact').value,
+    done:false,date:today()
+  });
+  closeModal('task-modal');
+  document.getElementById('new-task-text').value='';
+  document.getElementById('new-task-contact').value='';
+  renderAll();showToast('✅ Activity Added!','New task added to your board');
+}
+
+function setDashFilter(f,el){
+  state.dashFilter=f;
+  document.querySelectorAll('#dash-filter-tabs .filter-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderDashTasks();
+}
+
+function setTaskFilter(f,el){
+  state.taskFilter=f;
+  document.querySelectorAll('#task-filter-tabs .filter-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderFullTasks();
+}
+
+function updateBadge(){
+  const pending=state.tasks.filter(t=>!t.done&&t.date===today()).length;
+  const badge=document.getElementById('task-badge');
+  if(badge)badge.textContent=pending;
+}
+
+function renderReminders(){
+  const el=document.getElementById('reminder-list');
+  if(!el)return;
+  if(state.reminders.length===0){el.innerHTML='<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px">No reminders set</div>';return;}
+  el.innerHTML=state.reminders.map(r=>`
+    <div class="reminder-item ${r.priority}">
+      <div class="reminder-dot ${r.priority}"></div>
+      <div class="reminder-content">
+        <div class="reminder-title">${r.text}</div>
+        <div class="reminder-time">⏰ ${r.time}</div>
+      </div>
+      <button class="reminder-delete" onclick="deleteReminder(${r.id})">×</button>
+    </div>`).join('');
+}
+
+function addReminder(){
+  const text=document.getElementById('reminder-text').value.trim();
+  if(!text){showToast('⚠️ Error','Please enter reminder text');return;}
+  const time=document.getElementById('reminder-time').value;
+  state.reminders.unshift({
+    id:++state.nextId,text,time,
+    priority:document.getElementById('reminder-priority').value
+  });
+  closeModal('reminder-modal');
+  document.getElementById('reminder-text').value='';
+  renderReminders();showToast('🔔 Reminder Set!','Notifying at '+time);
+}
+
+function deleteReminder(id){
+  state.reminders=state.reminders.filter(r=>r.id!==id);renderReminders();
+}
+
+function renderGoalRings(){
+  const el=document.getElementById('goal-rings');
+  if(!el)return;
+  const metrics=[
+    {label:'Calls',done:state.tasks.filter(t=>t.type==='call'&&t.done&&t.date===today()).length,goal:state.goals.calls,color:'#5b8ef5'},
+    {label:'Emails',done:state.tasks.filter(t=>t.type==='email'&&t.done&&t.date===today()).length,goal:state.goals.emails,color:'#34d98c'},
+    {label:'Meetings',done:state.tasks.filter(t=>t.type==='meeting'&&t.done&&t.date===today()).length,goal:state.goals.meetings,color:'#a78bfa'},
+    {label:'Demos',done:state.tasks.filter(t=>t.type==='demo'&&t.done&&t.date===today()).length,goal:state.goals.demos,color:'#f5a623'},
+  ];
+  el.innerHTML=metrics.map(m=>{
+    const pct=Math.min(100,Math.round(m.done/m.goal*100));
+    const r=30,circ=2*Math.PI*r,dash=(pct/100)*circ;
+    return `<div class="progress-ring-container">
+      <svg width="80" height="80" viewBox="0 0 80 80" style="transform:rotate(-90deg)">
+        <circle cx="40" cy="40" r="${r}" fill="none" stroke="#252b3a" stroke-width="8"/>
+        <circle cx="40" cy="40" r="${r}" fill="none" stroke="${m.color}" stroke-width="8" stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+        <text x="40" y="38" text-anchor="middle" fill="${m.color}" font-size="14" font-weight="700" font-family="Sora" transform="rotate(90,40,40)">${pct}%</text>
+        <text x="40" y="52" text-anchor="middle" fill="#7a82a0" font-size="9" font-family="DM Sans" transform="rotate(90,40,40)">${m.label}</text>
+      </svg>
+      <div class="ring-stats">
+        <div class="ring-stat"><span>${m.label} Done</span><span class="ring-stat-val">${m.done}</span></div>
+        <div class="ring-stat"><span>Daily Goal</span><span style="font-weight:500">${m.goal}</span></div>
+        <div class="ring-stat"><span>Remaining</span><span style="color:var(--red);font-weight:500">${Math.max(0,m.goal-m.done)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderWeekChart(){
+  const el=document.getElementById('week-chart');
+  if(!el)return;
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const max=Math.max(...state.weekData,1);
+  const colors=['#5b8ef5','#5b8ef5','#5b8ef5','#5b8ef5','#5b8ef5','#3d4a6b','#3d4a6b'];
+  el.innerHTML=state.weekData.map((v,i)=>{
+    const h=Math.max(4,Math.round((v/max)*120));
+    return `<div class="chart-bar-wrap">
+      <div class="chart-bar" style="height:${h}px;background:${colors[i]}" title="${v} activities">
+        ${v>0?`<span class="chart-val">${v}</span>`:''}
+      </div>
+      <span class="chart-day">${days[i]}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPipeline(){
+  const board=document.getElementById('pipeline-board');
+  if(!board)return;
+  const stages=[
+    {key:'prospect',label:'Prospect',color:'#7a82a0'},
+    {key:'qualified',label:'Qualified',color:'#5b8ef5'},
+    {key:'proposal',label:'Proposal',color:'#a78bfa'},
+    {key:'negotiation',label:'Negotiation',color:'#f5a623'},
+    {key:'closed',label:'Closed Won',color:'#34d98c'},
+  ];
+  board.innerHTML=stages.map(s=>{
+    const deals=state.deals.filter(d=>d.stage===s.key);
+    return `<div class="stage-col">
+      <div class="stage-header" style="color:${s.color}">${s.label}<span class="stage-count">${deals.length}</span></div>
+      ${deals.map(d=>`<div class="deal-card">
+        <div class="deal-company">${d.company}</div>
+        <div class="deal-value">$${d.value.toLocaleString()}</div>
+        <div class="deal-days">${d.contact} · ${d.days}d ago</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+  const ps=document.getElementById('pipeline-stats');
+  if(ps){
+    const total=state.deals.reduce((a,d)=>a+d.value,0);
+    const won=state.deals.filter(d=>d.stage==='closed').reduce((a,d)=>a+d.value,0);
+    const active=state.deals.filter(d=>d.stage!=='closed').length;
+    const winRate=Math.round(state.deals.filter(d=>d.stage==='closed').length/state.deals.length*100);
+    ps.innerHTML=[
+      {label:'Total Pipeline',value:'$'+total.toLocaleString(),change:'All deals',cls:'blue'},
+      {label:'Revenue Won',value:'$'+won.toLocaleString(),change:'Closed deals',cls:'green'},
+      {label:'Active Deals',value:active,change:'In progress',cls:'amber'},
+      {label:'Win Rate',value:winRate+'%',change:'This period',cls:'purple'},
+    ].map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-change up">${s.change}</div></div>`).join('');
+  }
+}
+
+function addDeal(){
+  const company=document.getElementById('deal-company').value.trim();
+  if(!company){showToast('⚠️ Error','Please enter a company name');return;}
+  state.deals.push({
+    id:++state.nextId,company,
+    value:parseInt(document.getElementById('deal-value').value)||0,
+    stage:document.getElementById('deal-stage').value,
+    contact:document.getElementById('deal-contact').value||'TBD',
+    days:0
+  });
+  closeModal('deal-modal');
+  document.getElementById('deal-company').value='';
+  document.getElementById('deal-value').value='';
+  document.getElementById('deal-contact').value='';
+  renderAll();showToast('💰 Deal Added!','New deal in pipeline');
+}
+
+function renderPerformance(){
+  const ps=document.getElementById('perf-stats');
+  if(!ps)return;
+  const done=state.tasks.filter(t=>t.done).length;
+  const total=state.tasks.length;
+  const rate=total>0?Math.round(done/total*100):0;
+  ps.innerHTML=[
+    {label:'Completion Rate',value:rate+'%',change:'All time',cls:'blue'},
+    {label:'Tasks Done',value:done,change:'of '+total+' total',cls:'green'},
+    {label:'Streak',value:'7 days',change:'Keep it up!',cls:'amber'},
+    {label:'Rank',value:'#2',change:'Team leaderboard',cls:'purple'},
+  ].map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-change up">${s.change}</div></div>`).join('');
+  const pb=document.getElementById('perf-bars');
+  if(pb){
+    const metrics=[
+      {label:'Cold Calls',done:state.tasks.filter(t=>t.type==='call'&&t.done).length,goal:state.goals.calls,color:'#5b8ef5'},
+      {label:'Emails Sent',done:state.tasks.filter(t=>t.type==='email'&&t.done).length,goal:state.goals.emails,color:'#34d98c'},
+      {label:'Meetings Held',done:state.tasks.filter(t=>t.type==='meeting'&&t.done).length,goal:state.goals.meetings,color:'#a78bfa'},
+      {label:'Demos Given',done:state.tasks.filter(t=>t.type==='demo'&&t.done).length,goal:state.goals.demos,color:'#f5a623'},
+      {label:'Follow-ups',done:state.tasks.filter(t=>t.type==='followup'&&t.done).length,goal:5,color:'#f472b6'},
+    ];
+    pb.innerHTML=metrics.map(m=>{
+      const pct=Math.min(100,Math.round(m.done/m.goal*100));
+      return `<div class="perf-item">
+        <div class="perf-header">
+          <span class="perf-label">${m.label}</span>
+          <div class="perf-meta"><span class="perf-val" style="color:${m.color}">${m.done}</span><span class="perf-target">/ ${m.goal}</span></div>
+        </div>
+        <div class="perf-bar"><div class="perf-fill" style="width:${pct}%;background:${m.color}"></div></div>
+      </div>`;
+    }).join('');
+  }
+  const lb=document.getElementById('leaderboard');
+  if(lb){
+    const name=document.getElementById('pref-name')?.value||'You';
+    const team=[
+      {rank:1,name:'Alex Johnson',score:94,badge:'🥇'},
+      {rank:2,name:name,score:87,badge:'🥈',isYou:true},
+      {rank:3,name:'Maria Santos',score:82,badge:'🥉'},
+      {rank:4,name:'David Kim',score:71,badge:'4'},
+      {rank:5,name:'Priya Nair',score:65,badge:'5'},
+    ];
+    lb.innerHTML=team.map(p=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);${p.isYou?'background:rgba(91,142,245,.08);border-radius:8px;padding:10px;margin:4px -10px;':''}">
+        <span style="font-size:18px;width:28px;text-align:center">${p.badge}</span>
+        <span style="flex:1;font-size:13px;font-weight:${p.isYou?'600':'400'};color:${p.isYou?'var(--accent)':'var(--text)'}">${p.name}${p.isYou?' (You)':''}</span>
+        <span style="font-size:13px;font-weight:600;color:var(--green)">${p.score}%</span>
+      </div>`).join('');
+  }
+}
+
+function updateProfile(){
+  const name=document.getElementById('pref-name').value;
+  const role=document.getElementById('pref-role').value;
+  const el=document.getElementById('user-name-display');
+  const re=document.getElementById('user-role-display');
+  const av=document.getElementById('user-avatar');
+  if(el)el.textContent=name;
+  if(re)re.textContent=role;
+  if(av)av.textContent=name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function setAccent(color,el){
+  document.documentElement.style.setProperty('--accent',color);
+  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');showToast('🎨 Color Updated','Accent color changed!');
+}
+
+function toggleSetting(id){document.getElementById(id).classList.toggle('on')}
+
+function saveGoals(){
+  state.goals.calls=parseInt(document.getElementById('goal-calls').value)||10;
+  state.goals.emails=parseInt(document.getElementById('goal-emails').value)||20;
+  state.goals.meetings=parseInt(document.getElementById('goal-meetings').value)||3;
+  state.goals.demos=parseInt(document.getElementById('goal-demos').value)||2;
+  renderAll();showToast('🎯 Goals Saved!','Daily targets updated');
+}
+
+function openTaskModal(){document.getElementById('task-modal').classList.add('open')}
+function openReminderModal(){document.getElementById('reminder-modal').classList.add('open')}
+function openDealModal(){document.getElementById('deal-modal').classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+});
+
+function showToast(title,body){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-title').textContent=title;
+  document.getElementById('toast-body').textContent=body;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+const now=new Date();
+const dateEl=document.getElementById('today-date');
+if(dateEl)dateEl.textContent=now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+renderAll();
+</script>
+</body>
+</html>
